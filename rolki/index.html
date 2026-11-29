@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Rolki do akceptacji · meyablonski</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Outfit:wght@300;400;500&display=swap">
+<style>
+* { box-sizing: border-box; }
+:root {
+  /* Marka meyablonski: bordo i jasna szarość z logo */
+  --paper: #F1F0F0; --paper-2: #FFFFFF; --ink: #2A1B1B; --ink-muted: #6B5A5A;
+  --accent: #642A2A; --accent-muted: #9A6A6A; --border: #D8D2D2; --danger: #B3261E;
+  --serif: "Gloock", Georgia, "Times New Roman", serif;
+  --sans: "Outfit", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/26px var(--sans); -webkit-text-size-adjust: 100%; }
+.wrap { max-width: 920px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right)) 64px max(16px, env(safe-area-inset-left)); }
+@media (min-width: 760px) { .wrap { padding: 40px 40px 104px; } }
+
+header { display: grid; gap: 16px; padding-bottom: 40px; border-bottom: 1px solid var(--border); }
+.logo { width: min(240px, 66%); height: auto; display: block; margin-bottom: 24px; }
+.label { font-size: 12px; line-height: 16px; letter-spacing: .06em; text-transform: lowercase; color: var(--ink-muted); margin: 0; }
+h1 { font: 400 clamp(36px, 7vw, 56px)/1.05 var(--serif); letter-spacing: -.01em; color: var(--accent); margin: 0; text-wrap: balance; }
+.lead { font-weight: 300; font-size: 19px; line-height: 30px; margin: 0; max-width: 56ch; }
+.summary { font-size: 13px; line-height: 20px; font-weight: 300; font-style: italic; color: var(--ink-muted); margin: 0; }
+
+.msg { padding: 64px 0; max-width: 52ch; }
+.msg h2 { font: 400 26px/32px var(--serif); margin: 0 0 8px; }
+.msg p { margin: 0; color: var(--ink-muted); }
+.msg.error p { color: var(--danger); }
+
+.reel { padding: 40px 0; border-bottom: 1px solid var(--border); display: grid; gap: 16px 40px; grid-template-columns: 1fr; }
+@media (min-width: 760px) {
+  .reel { grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: "head head" "video dec" "video body"; }
+  .reel .head { grid-area: head; } .reel .frame { grid-area: video; } .reel .decision { grid-area: dec; align-self: start; } .reel .body { grid-area: body; }
+}
+.head { display: grid; gap: 4px; }
+.when { font-size: 12px; line-height: 16px; letter-spacing: .06em; text-transform: lowercase; color: var(--ink-muted); margin: 0; }
+.when b { font-weight: 400; color: var(--ink); }
+.reel h2 { font: 400 26px/32px var(--serif); margin: 0; }
+
+.decision { display: grid; gap: 12px; padding: 16px; background: var(--paper-2); }
+.state { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 15px; }
+.dot { width: 8px; height: 8px; border-radius: 9999px; background: var(--accent-muted); flex: none; transform: translateY(-1px); align-self: center; }
+.state.ok .dot { background: var(--ink); }
+.state.fix { color: var(--danger); } .state.fix .dot { background: var(--danger); }
+.state .meta { font-size: 13px; font-weight: 300; font-style: italic; color: var(--ink-muted); }
+.note { margin: 0; white-space: pre-line; font-size: 15px; line-height: 24px; color: var(--ink); border-left: 1px solid var(--border); padding-left: 12px; }
+.buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+button { font: 400 15px/20px var(--sans); letter-spacing: .01em; text-transform: lowercase; border-radius: 4px; padding: 12px 20px; cursor: pointer; border: 1px solid var(--accent); min-height: 44px; }
+button.primary { background: var(--accent); color: #fff; }
+button.secondary { background: transparent; color: var(--accent); }
+button.link { border: 0; background: none; padding: 0; min-height: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; text-transform: none; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, textarea:focus-visible, iframe:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+textarea { width: 100%; min-height: 96px; font: 400 16px/24px var(--sans); color: var(--ink); background: var(--paper); border: 1px solid var(--ink-muted); border-radius: 4px; padding: 10px 12px; resize: vertical; }
+.fix-form { display: grid; gap: 8px; }
+.fix-form label { font-size: 12px; line-height: 16px; letter-spacing: .06em; color: var(--ink-muted); }
+.err { margin: 0; font-size: 13px; color: var(--danger); }
+
+.frame { width: min(100%, 420px, calc(72svh * 9 / 16)); aspect-ratio: 9 / 16; background: var(--ink); position: relative; }
+.frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.frame .ph { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 12px; letter-spacing: .06em; }
+
+.body { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.desc { margin: 0; white-space: pre-line; max-width: 65ch; overflow-wrap: anywhere; }
+.desc.clamped { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+.desc-empty { color: var(--ink-muted); font-style: italic; font-weight: 300; }
+.sub { font-size: 12px; line-height: 16px; letter-spacing: .06em; color: var(--ink-muted); margin: 0 0 -8px; }
+
+footer { padding-top: 40px; font-size: 13px; line-height: 20px; font-weight: 300; font-style: italic; color: var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="logo" src="logo.png" alt="meyablonski – photo &amp; video productions">
+    <p class="label">rolki do akceptacji</p>
+    <h1 id="client">…</h1>
+    <p class="lead">Obejrzyj rolki zaplanowane na najbliższe dni, przeczytaj opisy i daj znać, czy akceptujesz, czy coś poprawić.</p>
+    <p class="summary" id="summary" aria-live="polite"></p>
+  </header>
+  <main id="list" aria-live="polite">
+    <div class="msg"><p>Wczytuję rolki…</p></div>
+  </main>
+  <footer>meyablonski · Michał Jabłoński</footer>
+</div>
+
+<script>
+// Adres skryptu Google (Apps Script) z arkusza „Akceptacja rolek – meyablonski”.
+const API = 'https://script.google.com/macros/s/AKfycbyfMdg3f6bDEDmYQqzrmyBUgRBtcOUcwF-XcfXioE00qcCrBxDNb1SOXYCI04wo32YJ/exec';
+
+const params = new URLSearchParams(location.search);
+const KOD = params.get('k') || '';
+const DEMO = params.has('demo');
+const $list = document.getElementById('list');
+let state = { klient: '', dzis: '', rolki: [] };
+
+const el = (tag, attrs, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) n.append(c);
+  return n;
+};
+
+function parseISO(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function dayLabel(iso) {
+  const d = parseISO(iso), t = parseISO(state.dzis || new Date().toISOString().slice(0, 10));
+  const diff = Math.round((d - t) / 864e5);
+  const pretty = d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+  if (diff === 0) return ['dziś', pretty];
+  if (diff === 1) return ['jutro', pretty];
+  if (diff < 0) return ['termin minął', pretty];
+  return ['', pretty];
+}
+function stamp(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return isNaN(d) ? '' : d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' }) + ', ' + d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+}
+
+function showMsg(title, text, isError) {
+  $list.replaceChildren(el('div', { class: 'msg' + (isError ? ' error' : '') }, title ? el('h2', {}, title) : null, el('p', {}, text)));
+}
+
+async function load() {
+  if (!KOD && !DEMO) { document.getElementById('client').textContent = 'Brak dostępu'; showMsg('Ten link jest niepełny', 'Poproś Michała o nowy link do rolek.', true); return; }
+  try {
+    const data = DEMO ? demoData() : await (await fetch(API + '?k=' + encodeURIComponent(KOD), { cache: 'no-store' })).json();
+    if (!data.ok) {
+      document.getElementById('client').textContent = 'Brak dostępu';
+      showMsg('Nie znaleziono rolek', data.blad === 'zly_link' ? 'Ten link jest nieaktualny. Poproś Michała o nowy.' : 'Coś poszło nie tak. Odśwież stronę za chwilę.', true);
+      return;
+    }
+    state = data;
+    document.title = 'Rolki do akceptacji · ' + data.klient;
+    document.getElementById('client').textContent = data.klient;
+    render();
+  } catch (e) {
+    showMsg('Nie udało się wczytać rolek', 'Sprawdź internet i odśwież stronę.', true);
+  }
+}
+
+function render() {
+  const r = state.rolki;
+  const waiting = r.filter(x => x.status === 'Do akceptacji').length;
+  const ok = r.filter(x => x.status === 'Zaakceptowane').length;
+  const fix = r.filter(x => x.status === 'Do poprawki').length;
+  const parts = [];
+  if (waiting) parts.push(waiting + ' ' + plural(waiting, 'czeka', 'czekają', 'czeka') + ' na decyzję');
+  if (fix) parts.push(fix + ' do poprawki');
+  if (ok) parts.push(ok + ' ' + plural(ok, 'zaakceptowana', 'zaakceptowane', 'zaakceptowanych'));
+  document.getElementById('summary').textContent = parts.join(' · ');
+  if (!r.length) { showMsg('Na razie nic nie czeka', 'Nowe rolki pojawią się tutaj, gdy będą gotowe do obejrzenia.'); return; }
+  $list.replaceChildren(...r.map(reelCard));
+  requestAnimationFrame(markClamps);
+}
+
+function plural(n, one, few, many) {
+  if (n === 1) return one;
+  const t = n % 10, h = n % 100;
+  return (t >= 2 && t <= 4 && (h < 12 || h > 14)) ? few : many;
+}
+
+function reelCard(x) {
+  const [rel, pretty] = dayLabel(x.data);
+  const head = el('div', { class: 'head' },
+    el('p', { class: 'when' }, rel ? el('b', {}, rel + ' · ') : null, pretty),
+    el('h2', {}, x.tytul || 'Rolka'));
+
+  const frame = el('div', { class: 'frame' },
+    x.fileId.startsWith('demo')
+      ? el('div', { class: 'ph' }, 'podgląd rolki')
+      : el('iframe', { src: 'https://drive.google.com/file/d/' + encodeURIComponent(x.fileId) + '/preview', title: 'Podgląd: ' + (x.tytul || 'rolka'), loading: 'lazy', allow: 'autoplay; fullscreen', allowfullscreen: '' }));
+
+  const desc = x.opis
+    ? el('p', { class: 'desc clamped' }, x.opis)
+    : el('p', { class: 'desc desc-empty' }, 'Opis pojawi się wkrótce.');
+  const more = el('button', { class: 'link', type: 'button', hidden: '', onclick: () => { desc.classList.toggle('clamped'); more.textContent = desc.classList.contains('clamped') ? 'pokaż cały opis' : 'zwiń opis'; } }, 'pokaż cały opis');
+
+  const body = el('div', { class: 'body' }, el('p', { class: 'sub' }, 'opis posta'), desc, more);
+  return el('article', { class: 'reel', 'data-row': x.wiersz }, head, decision(x), frame, body);
+}
+
+const add = (n, ...kids) => n.append(...kids.filter(c => c != null && c !== false));
+
+function decision(x, opts = {}) {
+  const box = el('div', { class: 'decision' });
+  const redraw = (o) => box.replaceWith(decision(x, o));
+
+  if (x.status !== 'Do akceptacji' && !opts.edit) {
+    const isOk = x.status === 'Zaakceptowane';
+    add(box, 
+      el('p', { class: 'state ' + (isOk ? 'ok' : 'fix') }, el('span', { class: 'dot' }), isOk ? 'Zaakceptowana' : 'Do poprawki', x.decyzja ? el('span', { class: 'meta' }, stamp(x.decyzja)) : null),
+      !isOk && x.uwagi ? el('p', { class: 'note' }, x.uwagi) : null,
+      el('div', {}, el('button', { class: 'link', type: 'button', onclick: () => redraw({ edit: true }) }, 'zmień decyzję')));
+    return box;
+  }
+
+  if (opts.fix) {
+    const id = 'fix-' + x.wiersz;
+    const ta = el('textarea', { id, placeholder: 'Np. skrócić ujęcie na początku, poprawić napis w 0:12…' });
+    ta.value = x.status === 'Do poprawki' ? x.uwagi || '' : '';
+    const err = el('p', { class: 'err', hidden: '' });
+    const send = el('button', { class: 'primary', type: 'button', onclick: () => {
+      if (!ta.value.trim()) { err.textContent = 'Błąd: napisz, co poprawić.'; err.hidden = false; ta.focus(); return; }
+      save(x, 'Do poprawki', ta.value.trim(), [send, cancel], err);
+    } }, 'wyślij uwagi');
+    const cancel = el('button', { class: 'secondary', type: 'button', onclick: () => redraw({}) }, 'anuluj');
+    add(box, el('div', { class: 'fix-form' }, el('label', { for: id }, 'co poprawić?'), ta, err, el('div', { class: 'buttons' }, send, cancel)));
+    setTimeout(() => ta.focus(), 0);
+    return box;
+  }
+
+  const err = el('p', { class: 'err', hidden: '' });
+  const okBtn = el('button', { class: 'primary', type: 'button', onclick: () => save(x, 'Zaakceptowane', '', [okBtn, fixBtn], err) }, 'akceptuję');
+  const fixBtn = el('button', { class: 'secondary', type: 'button', onclick: () => redraw({ fix: true }) }, 'do poprawki');
+  add(box, 
+    el('p', { class: 'state' }, el('span', { class: 'dot' }), 'Czeka na Twoją decyzję'),
+    el('div', { class: 'buttons' }, okBtn, fixBtn), err,
+    opts.edit ? el('div', {}, el('button', { class: 'link', type: 'button', onclick: () => redraw({}) }, 'anuluj')) : null);
+  if (opts.edit) box.querySelector('.state').lastChild.textContent = 'Zmień decyzję';
+  return box;
+}
+
+async function save(x, status, uwagi, btns, err) {
+  btns.forEach(b => b.disabled = true);
+  const label = btns[0].textContent; btns[0].textContent = 'zapisuję…';
+  err.hidden = true;
+  try {
+    const res = DEMO
+      ? { ok: true, status, uwagi, decyzja: new Date().toISOString().slice(0, 16) }
+      : await (await fetch(API, { method: 'POST', body: JSON.stringify({ k: KOD, wiersz: x.wiersz, fileId: x.fileId, status, uwagi }) })).json();
+    if (!res.ok) throw new Error(res.blad || 'blad');
+    Object.assign(x, { status: res.status, uwagi: res.uwagi, decyzja: res.decyzja });
+    if (res.wiersz) x.wiersz = res.wiersz;
+    render();
+  } catch (e) {
+    btns.forEach(b => b.disabled = false); btns[0].textContent = label;
+    err.textContent = e.message === 'brak_rolki' ? 'Błąd: tej rolki nie ma już w harmonogramie. Odśwież stronę.' : 'Błąd: nie udało się zapisać. Spróbuj jeszcze raz.';
+    err.hidden = false;
+  }
+}
+
+function markClamps() {
+  document.querySelectorAll('.desc.clamped').forEach(d => {
+    if (d.scrollHeight > d.clientHeight + 2) d.nextElementSibling?.removeAttribute('hidden');
+  });
+}
+
+function demoData() {
+  const iso = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  return { ok: true, klient: 'Klient testowy', dzis: iso(0), rolki: [
+    { wiersz: 2, data: iso(0), tytul: 'Przykładowa rolka 1', opis: 'Przykładowy opis posta.\n\nDruga linijka opisu z hasztagami #przyklad #test', fileId: 'demo1', status: 'Do akceptacji', uwagi: '', decyzja: '' },
+    { wiersz: 3, data: iso(2), tytul: 'Przykładowa rolka 2', opis: Array(14).fill('Dłuższy przykładowy opis, żeby sprawdzić zwijanie tekstu.').join('\n'), fileId: 'demo2', status: 'Do poprawki', uwagi: 'Skrócić pierwsze ujęcie.', decyzja: iso(0) + 'T10:15' },
+    { wiersz: 4, data: iso(4), tytul: 'Przykładowa rolka 3', opis: '', fileId: 'demo3', status: 'Zaakceptowane', uwagi: '', decyzja: iso(-1) + 'T18:02' },
+  ] };
+}
+
+load();
+</script>
+</body>
+</html>
