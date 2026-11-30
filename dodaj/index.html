@@ -59,7 +59,7 @@ footer { margin-top: 40px; font-size: 13px; color: var(--ink-muted); font-weight
 <div class="wrap">
   <img class="logo" src="/rolki/logo.png" alt="meyablonski – photo &amp; video productions">
   <h1>Dodaj rolkę</h1>
-  <p class="lead">Rolka trafi do arkusza „Akceptacja rolek” na właściwe miejsce według daty. Okładkę, a jeśli zostawisz puste – też tytuł i opis, automat zrobi w ciągu ok. 30 minut.</p>
+  <p class="lead">Rolka trafi do arkusza „Akceptacja rolek” na właściwe miejsce według daty. Okładkę, a jeśli zostawisz puste – też tytuł i opis, automat zrobi w ciągu ok. 30 minut. Klient zobaczy rolkę dopiero po zaznaczeniu „Sprawdzone ✓”.</p>
 
   <div id="brak" class="msg err" hidden><p>Ten link jest niepełny.</p><p>Poproś Michała o link do strony „Dodaj rolkę”.</p></div>
 
@@ -140,7 +140,7 @@ async function wyslij(mimo) {
     const r = await (await fetch(API, { method: 'POST', body: JSON.stringify({ akcja: 'dodaj', sekret: KOD, zakladka: dane.klient, data: dane.data,
       link: dane.link.trim(), tytul: dane.tytul, opis: dane.opis, mimo: !!mimo }) })).json();
     if (r.ok) {
-      komunikat(['Dodano: ' + NAZWY[dane.klient] + ', ' + slownie(dane.data) + '.', 'Okładka' + (dane.tytul && dane.opis ? '' : ', tytuł i opis') + ' pojawią się w arkuszu w ciągu ok. 30 minut.']);
+      komunikat(['Dodano: ' + NAZWY[dane.klient] + ', ' + slownie(dane.data) + '.', 'Okładka' + (dane.tytul && dane.opis ? '' : ', tytuł i opis') + ' pojawią się w arkuszu w ciągu ok. 30 minut – dostaniesz maila.', 'Potem sprawdź i zaznacz „Sprawdzone ✓” – dopiero wtedy klient zobaczy rolkę i dostanie powiadomienie.']);
       ['link', 'tytul', 'opis'].forEach(n => f.elements[n].value = ''); dataEl.value = ''; dzienEl.textContent = '';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (r.blad === 'duplikat') {
