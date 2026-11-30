@@ -63,7 +63,7 @@ textarea { width: 100%; min-height: 96px; font: 400 16px/24px var(--sans); color
 .fix-form label { font-size: 12px; line-height: 16px; letter-spacing: .06em; color: var(--ink-muted); }
 .err { margin: 0; font-size: 13px; color: var(--danger); }
 
-.frame { width: min(100%, 420px, calc(72svh * 9 / 16)); aspect-ratio: 9 / 16; background: var(--ink); position: relative; overflow: hidden; }
+.frame { width: 100%; max-width: 480px; aspect-ratio: 9 / 16; background: var(--ink); position: relative; overflow: hidden; }
 /* Odtwarzacz Google dostaje 2× więcej miejsca i jest pomniejszony o połowę – inaczej Safari na iPhonie rozciąga go poza ramkę. */
 .frame iframe { position: absolute; top: 0; left: 0; width: 200%; height: 200%; border: 0; transform: scale(.5); transform-origin: 0 0; }
 .frame .ph { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 12px; letter-spacing: .06em; }
