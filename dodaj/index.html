@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dodaj rolkę">
+<meta name="theme-color" content="#F1F0F0">
+<title>Dodaj rolkę · meyablonski</title>
+<link rel="apple-touch-icon" href="/rolki/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Outfit:wght@300;400;500&display=swap">
+<style>
+* { box-sizing: border-box; }
+:root {
+  --paper: #F1F0F0; --paper-2: #FFFFFF; --ink: #2A1B1B; --ink-muted: #6B5A5A;
+  --accent: #642A2A; --border: #D8D2D2; --danger: #B3261E;
+  --serif: "Gloock", Georgia, serif; --sans: "Outfit", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/26px var(--sans); -webkit-text-size-adjust: 100%; }
+.wrap { max-width: 520px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right)) 64px max(16px, env(safe-area-inset-left)); }
+.logo { width: min(200px, 55%); height: auto; display: block; margin-bottom: 20px; }
+h1 { font: 400 40px/1.05 var(--serif); color: var(--accent); margin: 0 0 8px; }
+.lead { margin: 0 0 32px; color: var(--ink-muted); font-weight: 300; }
+form { display: grid; gap: 24px; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.pole > label, legend { font-size: 13px; line-height: 16px; letter-spacing: .06em; color: var(--ink-muted); text-transform: lowercase; padding: 0; }
+.hint { font-size: 13px; line-height: 18px; color: var(--ink-muted); font-weight: 300; font-style: italic; margin: 0; }
+.klienci { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.klienci input { position: absolute; opacity: 0; pointer-events: none; }
+.klienci span { display: grid; place-items: center; min-height: 52px; padding: 8px; border: 1px solid var(--accent); border-radius: 4px; background: var(--paper-2); color: var(--accent); font-size: 16px; text-align: center; cursor: pointer; }
+.klienci input:checked + span { background: var(--accent); color: #fff; }
+.klienci input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=date], input[type=url], input[type=text], textarea {
+  width: 100%; min-height: 52px; font: 400 17px/24px var(--sans); color: var(--ink); background: var(--paper-2);
+  border: 1px solid var(--ink-muted); border-radius: 4px; padding: 12px 14px; -webkit-appearance: none; appearance: none;
+}
+textarea { min-height: 110px; resize: vertical; }
+input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dzien { font-size: 15px; color: var(--accent); margin: 0; min-height: 22px; }
+.pole { display: grid; gap: 8px; }
+button { font: 400 17px/22px var(--sans); text-transform: lowercase; border-radius: 4px; min-height: 56px; padding: 14px 20px; cursor: pointer; border: 1px solid var(--accent); }
+.primary { background: var(--accent); color: #fff; width: 100%; }
+.secondary { background: transparent; color: var(--accent); }
+button:disabled { opacity: .5; }
+.msg { padding: 16px; background: var(--paper-2); border-left: 3px solid var(--accent); display: grid; gap: 12px; }
+.msg p { margin: 0; }
+.msg.err { border-left-color: var(--danger); }
+.msg.err p:first-child { color: var(--danger); }
+.opcjonalne { border-top: 1px solid var(--border); padding-top: 24px; display: grid; gap: 24px; }
+footer { margin-top: 40px; font-size: 13px; color: var(--ink-muted); font-weight: 300; font-style: italic; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img class="logo" src="/rolki/logo.png" alt="meyablonski – photo &amp; video productions">
+  <h1>Dodaj rolkę</h1>
+  <p class="lead">Rolka trafi do arkusza „Akceptacja rolek” na właściwe miejsce według daty. Okładkę, a jeśli zostawisz puste – też tytuł i opis, automat zrobi w ciągu ok. 30 minut.</p>
+
+  <div id="brak" class="msg err" hidden><p>Ten link jest niepełny.</p><p>Poproś Michała o link do strony „Dodaj rolkę”.</p></div>
+
+  <form id="f" novalidate hidden>
+    <fieldset>
+      <legend>klient</legend>
+      <div class="klienci">
+        <label><input type="radio" name="klient" value="SORRISO" required><span>Sorriso</span></label>
+        <label><input type="radio" name="klient" value="DENTISTICA"><span>Dentistica</span></label>
+        <label><input type="radio" name="klient" value="PARK 17"><span>Park 17</span></label>
+      </div>
+    </fieldset>
+
+    <div class="pole">
+      <label for="data">data publikacji</label>
+      <input type="date" id="data" name="data" required>
+      <p class="dzien" id="dzien" aria-live="polite"></p>
+    </div>
+
+    <div class="pole">
+      <label for="link">link do rolki z Google Drive</label>
+      <input type="url" id="link" name="link" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://drive.google.com/file/d/…" required>
+      <p class="hint">Na Drive: Udostępnij → „Każdy, kto ma link” → Kopiuj link.</p>
+    </div>
+
+    <div class="opcjonalne">
+      <div class="pole">
+        <label for="tytul">tytuł na okładkę (nieobowiązkowo)</label>
+        <input type="text" id="tytul" name="tytul" maxlength="120" placeholder="Puste = wymyśli automat">
+      </div>
+      <div class="pole">
+        <label for="opis">opis posta (nieobowiązkowo)</label>
+        <textarea id="opis" name="opis" maxlength="2200" placeholder="Puste = napisze automat na podstawie rolki"></textarea>
+      </div>
+    </div>
+
+    <div id="wynik" aria-live="polite"></div>
+    <button class="primary" type="submit" id="dodaj">dodaj rolkę</button>
+  </form>
+  <footer>meyablonski · tylko dla zespołu</footer>
+</div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbyfMdg3f6bDEDmYQqzrmyBUgRBtcOUcwF-XcfXioE00qcCrBxDNb1SOXYCI04wo32YJ/exec';
+const KOD = decodeURIComponent(location.hash.slice(1));
+const f = document.getElementById('f'), wynik = document.getElementById('wynik'), btn = document.getElementById('dodaj');
+const NAZWY = { 'SORRISO': 'Sorriso', 'DENTISTICA': 'Dentistica', 'PARK 17': 'Park 17' };
+
+if (!KOD) document.getElementById('brak').hidden = false; else f.hidden = false;
+
+// zapamiętaj ostatnio wybranego klienta na tym telefonie
+const ostatni = localStorage.getItem('dodaj-klient');
+if (ostatni) { const r = f.querySelector(`input[name=klient][value="${CSS.escape(ostatni)}"]`); if (r) r.checked = true; }
+f.addEventListener('change', e => { if (e.target.name === 'klient') localStorage.setItem('dodaj-klient', e.target.value); });
+
+const dzis = new Date(); const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const dataEl = document.getElementById('data'), dzienEl = document.getElementById('dzien');
+dataEl.min = iso(dzis);
+const slownie = v => { if (!v) return ''; const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); };
+dataEl.addEventListener('input', () => dzienEl.textContent = slownie(dataEl.value));
+
+const idPliku = l => (l.match(/\/d\/([-\w]{20,})/) || l.match(/[?&]id=([-\w]{20,})/) || [])[1] || '';
+
+function komunikat(tekst, blad, dodatkowe) {
+  const box = document.createElement('div'); box.className = 'msg' + (blad ? ' err' : '');
+  tekst.forEach(t => { const p = document.createElement('p'); p.textContent = t; box.append(p); });
+  if (dodatkowe) box.append(dodatkowe);
+  wynik.replaceChildren(box);
+}
+
+async function wyslij(mimo) {
+  const dane = Object.fromEntries(new FormData(f));
+  if (!dane.klient) return komunikat(['Wybierz klienta.'], true);
+  if (!dane.data) return komunikat(['Wybierz datę publikacji.'], true);
+  if (!idPliku(dane.link || '')) return komunikat(['To nie wygląda na link do pliku z Google Drive.', 'Skopiuj link przez Udostępnij → Kopiuj link.'], true);
+  btn.disabled = true; btn.textContent = 'dodaję…'; wynik.replaceChildren();
+  try {
+    const r = await (await fetch(API, { method: 'POST', body: JSON.stringify({ akcja: 'dodaj', sekret: KOD, zakladka: dane.klient, data: dane.data,
+      link: dane.link.trim(), tytul: dane.tytul, opis: dane.opis, mimo: !!mimo }) })).json();
+    if (r.ok) {
+      komunikat(['Dodano: ' + NAZWY[dane.klient] + ', ' + slownie(dane.data) + '.', 'Okładka' + (dane.tytul && dane.opis ? '' : ', tytuł i opis') + ' pojawią się w arkuszu w ciągu ok. 30 minut.']);
+      ['link', 'tytul', 'opis'].forEach(n => f.elements[n].value = ''); dataEl.value = ''; dzienEl.textContent = '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (r.blad === 'duplikat') {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'secondary'; b.textContent = 'dodaj mimo to';
+      b.addEventListener('click', () => wyslij(true));
+      komunikat(['Ta rolka jest już w arkuszu' + (r.data ? ' (publikacja ' + slownie(r.data) + ')' : '') + '.', 'Dodać ją drugi raz?'], true, b);
+    } else {
+      const powody = { zly_kod: 'Link do tej strony jest nieaktualny – poproś Michała o nowy.', zla_data: 'Wybierz poprawną datę.', zly_link: 'To nie wygląda na link do pliku z Google Drive.' };
+      komunikat(['Nie udało się dodać rolki.', powody[r.blad] || 'Spróbuj jeszcze raz za chwilę.'], true);
+    }
+  } catch (e) {
+    komunikat(['Nie udało się połączyć.', 'Sprawdź internet i spróbuj jeszcze raz.'], true);
+  } finally {
+    btn.disabled = false; btn.textContent = 'dodaj rolkę';
+  }
+}
+f.addEventListener('submit', e => { e.preventDefault(); wyslij(false); });
+</script>
+</body>
+</html>
