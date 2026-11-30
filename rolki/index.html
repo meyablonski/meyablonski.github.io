@@ -85,7 +85,7 @@ footer { padding-top: 40px; font-size: 13px; line-height: 20px; font-weight: 300
 <body>
 <div class="wrap">
   <header>
-    <img class="logo" src="logo.png" alt="meyablonski – photo &amp; video productions">
+    <img class="logo" src="/rolki/logo.png" alt="meyablonski – photo &amp; video productions">
     <p class="label">rolki do akceptacji</p>
     <h1 id="client">…</h1>
     <p class="lead">Obejrzyj rolki zaplanowane na najbliższe dni, przeczytaj opisy i daj znać, czy akceptujesz, czy coś poprawić.</p>
@@ -102,7 +102,8 @@ footer { padding-top: 40px; font-size: 13px; line-height: 20px; font-weight: 300
 const API = 'https://script.google.com/macros/s/AKfycbyfMdg3f6bDEDmYQqzrmyBUgRBtcOUcwF-XcfXioE00qcCrBxDNb1SOXYCI04wo32YJ/exec';
 
 const params = new URLSearchParams(location.search);
-const KOD = params.get('k') || '';
+// Kod klienta: krótki link meyablonski.pl/<kod> (obsługuje go 404.html – kopia tego pliku) albo stary ?k=
+const KOD = params.get('k') || (location.pathname.match(/^\/([a-z0-9]+-[a-z0-9]{6})\/?$/) || [])[1] || '';
 const DEMO = params.has('demo');
 const $list = document.getElementById('list');
 let state = { klient: '', dzis: '', rolki: [] };
