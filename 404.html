@@ -6,6 +6,12 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Rolki do akceptacji · meyablonski</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F1F0F0">
+<link rel="apple-touch-icon" href="/ikona-180.png">
+<link rel="icon" type="image/png" href="/ikona-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Outfit:wght@300;400;500&display=swap">
 <style>
@@ -147,7 +153,7 @@ async function load() {
       return;
     }
     state = data;
-    document.title = 'Rolki do akceptacji · ' + data.klient;
+    document.title = 'Rolki ' + (data.klient.indexOf('Sorriso') === 0 ? 'Sorriso' : data.klient); // krótka nazwa = nazwa ikonki na ekranie telefonu
     document.getElementById('client').textContent = data.klient;
     render();
   } catch (e) {
