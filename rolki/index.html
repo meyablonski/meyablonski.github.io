@@ -214,7 +214,7 @@ function decision(x, opts = {}) {
   const box = el('div', { class: 'decision' });
   const redraw = (o) => box.replaceWith(decision(x, o));
 
-  if (x.status !== 'Do akceptacji' && !opts.edit) {
+  if (x.status !== 'Do akceptacji' && !opts.edit && !opts.fix) {
     const isOk = x.status === 'Zaakceptowane';
     add(box, 
       el('p', { class: 'state ' + (isOk ? 'ok' : 'fix') }, el('span', { class: 'dot' }), isOk ? 'Zaakceptowana' : 'Do poprawki', x.decyzja ? el('span', { class: 'meta' }, stamp(x.decyzja)) : null),
@@ -240,7 +240,7 @@ function decision(x, opts = {}) {
 
   const err = el('p', { class: 'err', hidden: '' });
   const okBtn = el('button', { class: 'primary', type: 'button', onclick: () => save(x, 'Zaakceptowane', '', [okBtn, fixBtn], err) }, 'akceptuję');
-  const fixBtn = el('button', { class: 'secondary', type: 'button', onclick: () => redraw({ fix: true }) }, 'do poprawki');
+  const fixBtn = el('button', { class: 'secondary', type: 'button', onclick: () => redraw({ fix: true, edit: opts.edit }) }, 'do poprawki');
   add(box, 
     el('p', { class: 'state' }, el('span', { class: 'dot' }), 'Czeka na Twoją decyzję'),
     el('div', { class: 'buttons' }, okBtn, fixBtn), err,
