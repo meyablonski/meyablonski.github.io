@@ -85,6 +85,19 @@ textarea { width: 100%; min-height: 96px; font: 400 16px/24px var(--sans); color
 .cover figcaption { font-size: 12px; line-height: 16px; letter-spacing: .06em; color: var(--ink-muted); }
 .sub { font-size: 12px; line-height: 16px; letter-spacing: .06em; color: var(--ink-muted); margin: 0 0 -8px; }
 
+/* Powiadomienia na telefonie */
+.push { display: grid; gap: 12px; padding: 16px; background: var(--paper-2); border-left: 3px solid var(--accent); max-width: 60ch; }
+.push p { margin: 0; font-size: 15px; line-height: 24px; }
+.push .hint { font-size: 13px; line-height: 20px; color: var(--ink-muted); font-weight: 300; font-style: italic; }
+/* Poprawianie opisu */
+.opis { display: grid; gap: 16px; min-width: 0; }
+.desc-form { display: grid; gap: 8px; max-width: 65ch; }
+.desc-form textarea { min-height: 220px; }
+.desc-form label { font-size: 12px; line-height: 16px; letter-spacing: .06em; color: var(--ink-muted); }
+.desc-tools { display: flex; gap: 16px; flex-wrap: wrap; align-items: baseline; }
+.saved { margin: 0; font-size: 13px; font-weight: 300; font-style: italic; color: var(--ink-muted); }
+[hidden] { display: none !important; }
+
 footer { padding-top: 40px; font-size: 13px; line-height: 20px; font-weight: 300; font-style: italic; color: var(--ink-muted); }
 </style>
 </head>
@@ -96,6 +109,7 @@ footer { padding-top: 40px; font-size: 13px; line-height: 20px; font-weight: 300
     <h1 id="client">…</h1>
     <p class="lead">Obejrzyj rolki zaplanowane na najbliższe dni, przeczytaj opisy i daj znać, czy akceptujesz, czy coś poprawić.</p>
     <p class="summary" id="summary" aria-live="polite"></p>
+    <div class="push" id="push" hidden></div>
   </header>
   <main id="list" aria-live="polite">
     <div class="msg"><p>Wczytuję rolki…</p></div>
@@ -111,6 +125,11 @@ const params = new URLSearchParams(location.search);
 // Kod klienta: krótki link meyablonski.pl/<kod> (obsługuje go 404.html – kopia tego pliku) albo stary ?k=
 const KOD = params.get('k') || (location.pathname.match(/^\/([a-z0-9]+-[a-z0-9]{6})\/?$/) || [])[1] || '';
 const DEMO = params.has('demo');
+// Klucz publiczny powiadomień push (prywatny jest tylko w sekretach GitHuba).
+const VAPID = 'BBMO6uzSmvTb8oHQVGXlRfBXa6lurrZ32kHFKnv5b3xtd1q9aoSoXA0CZSfI7-e0aUvAcaJcumGWe9NW8bB7zrk';
+// Krótki link = własna aplikacja na ekranie telefonu (nazwa, ikonka, strona startowa).
+if (/^[a-z0-9]+-[a-z0-9]{6}$/.test(KOD)) document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: '/' + KOD + '/manifest.webmanifest' }));
+const SW = ('serviceWorker' in navigator) ? navigator.serviceWorker.register('/sw.js').catch(() => null) : Promise.resolve(null);
 const $list = document.getElementById('list');
 let state = { klient: '', dzis: '', rolki: [] };
 
@@ -153,6 +172,7 @@ async function load() {
       return;
     }
     state = data;
+    pokazPowiadomienia();
     document.title = 'Rolki ' + (data.klient.indexOf('Sorriso') === 0 ? 'Sorriso' : data.klient); // krótka nazwa = nazwa ikonki na ekranie telefonu
     document.getElementById('client').textContent = data.klient;
     render();
@@ -171,9 +191,9 @@ function render() {
   if (fix) parts.push(fix + ' do poprawki');
   if (ok) parts.push(ok + ' ' + plural(ok, 'zaakceptowana', 'zaakceptowane', 'zaakceptowanych'));
   document.getElementById('summary').textContent = parts.join(' · ');
+  ustawLicznik(waiting);
   if (!r.length) { showMsg('Na razie nic nie czeka', 'Nowe rolki pojawią się tutaj, gdy będą gotowe do obejrzenia.'); return; }
   $list.replaceChildren(...r.map(reelCard));
-  requestAnimationFrame(markClamps);
 }
 
 function plural(n, one, few, many) {
@@ -193,10 +213,6 @@ function reelCard(x) {
       ? el('div', { class: 'ph' }, 'podgląd rolki')
       : el('iframe', { src: 'https://drive.google.com/file/d/' + encodeURIComponent(x.fileId) + '/preview', title: 'Podgląd: ' + (x.tytul || 'rolka'), loading: 'lazy', allow: 'autoplay; fullscreen', allowfullscreen: '', scrolling: 'no' }));
 
-  const desc = x.opis
-    ? el('p', { class: 'desc clamped' }, x.opis)
-    : el('p', { class: 'desc desc-empty' }, 'Opis pojawi się wkrótce.');
-  const more = el('button', { class: 'link', type: 'button', hidden: '', onclick: () => { desc.classList.toggle('clamped'); more.textContent = desc.classList.contains('clamped') ? 'pokaż cały opis' : 'zwiń opis'; } }, 'pokaż cały opis');
 
   const cover = !x.okladkaId ? null : el('figure', { class: 'cover' },
     x.okladkaId.startsWith('demo')
@@ -204,7 +220,42 @@ function reelCard(x) {
       : el('a', { href: 'https://drive.google.com/file/d/' + encodeURIComponent(x.okladkaId) + '/view', target: '_blank', rel: 'noopener', 'aria-label': 'Otwórz okładkę w pełnym rozmiarze' },
           el('img', { src: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(x.okladkaId) + '&sz=w720', alt: 'Okładka: ' + (x.tytul || 'rolka'), loading: 'lazy' })),
     el('figcaption', {}, 'okładka'));
-  const body = el('div', { class: 'body' }, cover, el('p', { class: 'sub' }, 'opis posta'), desc, more);
+  const opisBox = el('div', { class: 'opis' });
+  const pokazOpis = () => {
+    const d = x.opis ? el('p', { class: 'desc clamped' }, x.opis) : el('p', { class: 'desc desc-empty' }, 'Opis pojawi się wkrótce.');
+    const m = el('button', { class: 'link', type: 'button', hidden: '', onclick: () => { d.classList.toggle('clamped'); m.textContent = d.classList.contains('clamped') ? 'pokaż cały opis' : 'zwiń opis'; } }, 'pokaż cały opis');
+    const edytuj = el('button', { class: 'link', type: 'button', onclick: edytujOpis }, 'popraw opis');
+    opisBox.replaceChildren(...[el('p', { class: 'sub' }, 'opis posta'), d, el('div', { class: 'desc-tools' }, m, edytuj),
+      x.opisZapisany ? el('p', { class: 'saved' }, 'Opis zapisany – przekazaliśmy zmianę do publikacji.') : null].filter(Boolean));
+    requestAnimationFrame(() => { if (d.scrollHeight > d.clientHeight + 2) m.removeAttribute('hidden'); });
+  };
+  const edytujOpis = () => {
+    const id = 'opis-' + x.wiersz;
+    const ta = el('textarea', { id });
+    ta.value = x.opis || '';
+    const err = el('p', { class: 'err', hidden: '' });
+    const zapisz = el('button', { class: 'primary', type: 'button', onclick: async () => {
+      const opis = ta.value.trim();
+      if (!opis) { err.textContent = 'Błąd: opis nie może być pusty.'; err.hidden = false; ta.focus(); return; }
+      if (opis === (x.opis || '').trim()) { pokazOpis(); return; }
+      zapisz.disabled = anuluj.disabled = true; zapisz.textContent = 'zapisuję…'; err.hidden = true;
+      try {
+        const res = DEMO ? { ok: true, opis } : await (await fetch(API, { method: 'POST', body: JSON.stringify({ akcja: 'opis', k: KOD, wiersz: x.wiersz, fileId: x.fileId, opis }) })).json();
+        if (!res.ok) throw new Error(res.blad || 'blad');
+        x.opis = res.opis; x.opisZapisany = true; if (res.wiersz) x.wiersz = res.wiersz;
+        pokazOpis();
+      } catch (e) {
+        zapisz.disabled = anuluj.disabled = false; zapisz.textContent = 'zapisz opis';
+        err.textContent = e.message === 'brak_rolki' ? 'Błąd: tej rolki nie ma już w harmonogramie. Odśwież stronę.' : 'Błąd: nie udało się zapisać. Spróbuj jeszcze raz.';
+        err.hidden = false;
+      }
+    } }, 'zapisz opis');
+    const anuluj = el('button', { class: 'secondary', type: 'button', onclick: pokazOpis }, 'anuluj');
+    opisBox.replaceChildren(el('div', { class: 'desc-form' }, el('label', { for: id }, 'popraw opis posta'), ta, err, el('div', { class: 'buttons' }, zapisz, anuluj)));
+    setTimeout(() => ta.focus(), 0);
+  };
+  pokazOpis();
+  const body = el('div', { class: 'body' }, cover, opisBox);
   return el('article', { class: 'reel', 'data-row': x.wiersz }, head, decision(x), frame, body);
 }
 
@@ -268,10 +319,74 @@ async function save(x, status, uwagi, btns, err) {
   }
 }
 
-function markClamps() {
-  document.querySelectorAll('.desc.clamped').forEach(d => {
-    if (d.scrollHeight > d.clientHeight + 2) d.nextElementSibling?.removeAttribute('hidden');
-  });
+/* ---------- Powiadomienia na telefonie i liczba na ikonce ---------- */
+
+const zainstalowana = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const mozePush = () => 'PushManager' in window && 'Notification' in window && 'serviceWorker' in navigator;
+
+function ustawLicznik(n) {
+  try {
+    if (!('setAppBadge' in navigator) || !zainstalowana()) return;
+    (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+  } catch (_) {}
+}
+
+function kluczVapid() {
+  const b = atob(VAPID.replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(b, c => c.charCodeAt(0));
+}
+
+function urzadzenie() {
+  const ua = navigator.userAgent;
+  return (/iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'inne') + (zainstalowana() ? ' (aplikacja)' : ' (przeglądarka)');
+}
+
+// Zapisuje telefon w arkuszu (raz – i ponownie, gdy zmieni się adres powiadomień).
+async function zapiszTelefon(prosba) {
+  const reg = await SW;
+  if (!reg) throw new Error('brak_sw');
+  await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    if (!prosba) return false;
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: kluczVapid() });
+  }
+  const klucz = 'push-' + KOD;
+  if (localStorage.getItem(klucz) === sub.endpoint) return true;
+  const res = await (await fetch(API, { method: 'POST', body: JSON.stringify({ akcja: 'subskrypcja', k: KOD, sub: sub.toJSON(), urzadzenie: urzadzenie() }) })).json();
+  if (!res.ok) throw new Error(res.blad || 'blad');
+  localStorage.setItem(klucz, sub.endpoint);
+  return true;
+}
+
+function pokazPowiadomienia() {
+  const box = document.getElementById('push');
+  if (DEMO || !KOD) return;
+  if (mozePush() && Notification.permission === 'granted') { zapiszTelefon(false).catch(() => {}); box.hidden = true; return; }
+  if (mozePush() && Notification.permission === 'default' && (zainstalowana() || !iPhone)) {
+    const err = el('p', { class: 'err', hidden: '' });
+    const btn = el('button', { class: 'primary', type: 'button', onclick: async () => {
+      btn.disabled = true; btn.textContent = 'włączam…'; err.hidden = true;
+      try {
+        const zgoda = await Notification.requestPermission();
+        if (zgoda !== 'granted') { box.replaceChildren(el('p', { class: 'hint' }, 'Powiadomienia są wyłączone. Możesz je włączyć później w ustawieniach telefonu.')); return; }
+        await zapiszTelefon(true);
+        box.replaceChildren(el('p', {}, 'Powiadomienia włączone. Damy znać, gdy pojawi się nowa rolka.'));
+        ustawLicznik(state.rolki.filter(x => x.status === 'Do akceptacji').length);
+      } catch (e) {
+        btn.disabled = false; btn.textContent = 'włącz powiadomienia';
+        err.textContent = 'Błąd: nie udało się włączyć powiadomień. Spróbuj jeszcze raz.'; err.hidden = false;
+      }
+    } }, 'włącz powiadomienia');
+    box.replaceChildren(el('p', {}, 'Włącz powiadomienia, a dostaniesz znak, gdy pojawi się nowa rolka do akceptacji. Na ikonce zobaczysz, ile rolek czeka.'), el('div', { class: 'buttons' }, btn), err);
+    box.hidden = false;
+    return;
+  }
+  if (iPhone && !zainstalowana()) {
+    box.replaceChildren(el('p', { class: 'hint' }, 'Wskazówka: dodaj tę stronę do ekranu początkowego (Udostępnij → „Do ekranu początkowego”), a dostaniesz powiadomienia o nowych rolkach.'));
+    box.hidden = false;
+  }
 }
 
 function demoData() {
