@@ -48,6 +48,8 @@ h1 { font: 400 clamp(36px, 7vw, 56px)/1.05 var(--serif); letter-spacing: -.01em;
 .head { display: grid; gap: 4px; }
 .when { font-size: 12px; line-height: 16px; letter-spacing: .06em; text-transform: lowercase; color: var(--ink-muted); margin: 0; }
 .when b { font-weight: 400; color: var(--ink); }
+.ptr { position: fixed; top: env(safe-area-inset-top); left: 50%; z-index: 10; transform: translate(-50%, -64px); background: var(--paper-2); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: 13px; line-height: 18px; color: var(--ink-muted); box-shadow: 0 2px 8px rgba(42,27,27,.12); transition: transform .2s; pointer-events: none; }
+.ptr.on { transition: none; }
 .reel h2 { font: 400 26px/32px var(--serif); margin: 0; }
 
 .decision { display: grid; gap: 12px; padding: 16px; background: var(--paper-2); }
@@ -205,7 +207,7 @@ function plural(n, one, few, many) {
 function reelCard(x) {
   const [rel, pretty] = dayLabel(x.data);
   const head = el('div', { class: 'head' },
-    el('p', { class: 'when' }, rel ? el('b', {}, rel + ' · ') : null, pretty),
+    el('p', { class: 'when' }, 'publikacja: ', rel ? el('b', {}, rel + ' · ') : null, pretty),
     el('h2', {}, x.tytul || 'Rolka'));
 
   const frame = el('div', { class: 'frame' },
@@ -399,6 +401,36 @@ function demoData() {
 }
 
 load();
+
+// Odświeżanie przeciągnięciem w dół – tylko w aplikacji z ekranu początkowego (przeglądarka ma własne).
+// Nie działa, gdy otwarty jest formularz (uwagi, opis), żeby nie skasować wpisanego tekstu.
+(function () {
+  if (!zainstalowana()) return;
+  const PROG = 80, ptr = el('div', { class: 'ptr', 'aria-hidden': 'true' }, 'pociągnij, aby odświeżyć');
+  document.body.append(ptr);
+  let y0 = null, d = 0, trwa = false;
+  const schowaj = () => { ptr.classList.remove('on'); ptr.style.transform = ''; };
+  addEventListener('touchstart', e => {
+    y0 = (!trwa && scrollY <= 0 && !document.querySelector('textarea')) ? e.touches[0].clientY : null; d = 0;
+  }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    d = e.touches[0].clientY - y0;
+    if (d <= 0 || scrollY > 0) { schowaj(); return; }
+    ptr.classList.add('on');
+    ptr.style.transform = 'translate(-50%, ' + (Math.min(d, 140) / 2 - 20) + 'px)';
+    ptr.textContent = d > PROG ? 'puść, aby odświeżyć' : 'pociągnij, aby odświeżyć';
+  }, { passive: true });
+  addEventListener('touchend', async () => {
+    if (y0 === null) return;
+    y0 = null;
+    if (d > PROG) {
+      trwa = true; ptr.classList.remove('on'); ptr.style.transform = 'translate(-50%, 16px)'; ptr.textContent = 'odświeżam…';
+      try { await load(); } finally { trwa = false; }
+    }
+    schowaj();
+  });
+})();
 </script>
 </body>
 </html>
