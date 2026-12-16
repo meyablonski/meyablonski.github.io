@@ -13,6 +13,8 @@
 <link rel="apple-touch-icon" href="/ikona-180.png">
 <link rel="icon" type="image/png" href="/ikona-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://drive.google.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Outfit:wght@300;400;500&display=swap">
 <style>
 * { box-sizing: border-box; }
@@ -75,6 +77,13 @@ textarea { width: 100%; min-height: 96px; font: 400 16px/24px var(--sans); color
 /* Odtwarzacz Google dostaje 2× więcej miejsca i jest pomniejszony o połowę – inaczej Safari na iPhonie rozciąga go poza ramkę. */
 .frame iframe { position: absolute; top: 0; left: 0; width: 200%; height: 200%; border: 0; transform: scale(.5); transform-origin: 0 0; }
 .frame .ph { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 12px; letter-spacing: .06em; }
+
+/* Okładka z ▶ zamiast odtwarzacza: film wczytuje się dopiero po kliknięciu. */
+.frame .play { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: var(--ink); }
+.frame .play img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.frame .play span { position: absolute; top: 50%; left: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 9999px; background: var(--accent); display: grid; place-items: center; }
+.frame .play span::after { content: ""; margin-left: 6px; border-style: solid; border-width: 13px 0 13px 21px; border-color: transparent transparent transparent #fff; }
+.frame .play:focus-visible { outline-offset: -4px; }
 
 .body { display: grid; gap: 16px; align-content: start; min-width: 0; }
 .desc { margin: 0; white-space: pre-line; max-width: 65ch; overflow-wrap: anywhere; }
@@ -164,22 +173,68 @@ function showMsg(title, text, isError) {
   $list.replaceChildren(el('div', { class: 'msg' + (isError ? ' error' : '') }, title ? el('h2', {}, title) : null, el('p', {}, text)));
 }
 
-async function load() {
+// Ostatnio widziana lista jest zapamiętana w telefonie i pokazuje się od razu. Dopóki nie przyjdą świeże dane
+// z arkusza, przyciski decyzji i poprawianie opisu są zablokowane – nikt nie zaakceptuje starej wersji.
+const PAMIEC = 'rolki-' + KOD;
+let swieze = false, zmiany = 0, wToku = null;
+
+function zapamietaj() {
+  if (DEMO || !swieze) return;
+  try { localStorage.setItem(PAMIEC, JSON.stringify(state, (k, v) => k === 'opisZapisany' ? undefined : v)); } catch (_) {}
+}
+function zapomnij() { try { localStorage.removeItem(PAMIEC); } catch (_) {} }
+
+function pokazZapamietane() {
+  if (DEMO || !KOD) return;
+  try {
+    const d = JSON.parse(localStorage.getItem(PAMIEC) || 'null');
+    if (!d || !d.klient || !Array.isArray(d.rolki) || !d.rolki.length) return;
+    const t = new Date();
+    d.dzis = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+    d.rolki = d.rolki.filter(x => !(x.data < d.dzis && x.status === 'Zaakceptowane'));
+    state = d;
+    naglowek();
+    render();
+  } catch (_) { zapomnij(); }
+}
+
+function naglowek() {
+  document.title = 'Rolki ' + (state.klient.indexOf('Sorriso') === 0 ? 'Sorriso' : state.klient); // krótka nazwa = nazwa ikonki na ekranie telefonu
+  document.getElementById('client').textContent = state.klient;
+}
+
+function load() { return wToku || (wToku = pobierz().finally(() => { wToku = null; })); }
+
+async function pobierz() {
   if (!KOD && !DEMO) { document.getElementById('client').textContent = 'Brak dostępu'; showMsg('Ten link jest niepełny', 'Poproś Michała o nowy link do rolek.', true); return; }
   try {
-    const data = DEMO ? demoData() : await (await fetch(API + '?k=' + encodeURIComponent(KOD), { cache: 'no-store' })).json();
+    let data, przed;
+    do { // gdy w trakcie pobierania ktoś zapisał decyzję albo opis, odpowiedź jest już nieaktualna – pobieramy jeszcze raz
+      przed = zmiany;
+      data = DEMO ? demoData() : await (await fetch(API + '?k=' + encodeURIComponent(KOD), { cache: 'no-store' })).json();
+    } while (przed !== zmiany);
+    if (!data.ok && data.blad !== 'zly_link' && $list.querySelector('.reel')) throw new Error(data.blad);
     if (!data.ok) {
+      if (data.blad === 'zly_link') zapomnij();
       document.getElementById('client').textContent = 'Brak dostępu';
+      document.getElementById('summary').textContent = '';
       showMsg('Nie znaleziono rolek', data.blad === 'zly_link' ? 'Ten link jest nieaktualny. Poproś Michała o nowy.' : 'Coś poszło nie tak. Odśwież stronę za chwilę.', true);
       return;
     }
-    state = data;
+    // Te same obiekty rolek zostają, bo korzystają z nich karty, które już są na ekranie.
+    const stare = new Map(state.rolki.map(x => [x.fileId, x]));
+    data.rolki = data.rolki.map(n => {
+      const x = stare.get(n.fileId) || {};
+      stare.delete(n.fileId); delete x.opisZapisany;
+      return Object.assign(x, n);
+    });
+    state = data; swieze = true;
     pokazPowiadomienia();
-    document.title = 'Rolki ' + (data.klient.indexOf('Sorriso') === 0 ? 'Sorriso' : data.klient); // krótka nazwa = nazwa ikonki na ekranie telefonu
-    document.getElementById('client').textContent = data.klient;
+    naglowek();
     render();
   } catch (e) {
-    showMsg('Nie udało się wczytać rolek', 'Sprawdź internet i odśwież stronę.', true);
+    if ($list.querySelector('.reel')) document.getElementById('summary').textContent = 'Nie udało się odświeżyć rolek. Sprawdź internet i odśwież stronę.';
+    else showMsg('Nie udało się wczytać rolek', 'Sprawdź internet i odśwież stronę.', true);
   }
 }
 
@@ -192,10 +247,15 @@ function render() {
   if (waiting) parts.push(waiting + ' ' + plural(waiting, 'czeka', 'czekają', 'czeka') + ' na decyzję');
   if (fix) parts.push(fix + ' do poprawki');
   if (ok) parts.push(ok + ' ' + plural(ok, 'zaakceptowana', 'zaakceptowane', 'zaakceptowanych'));
+  if (!swieze) parts.push('odświeżam…');
   document.getElementById('summary').textContent = parts.join(' · ');
-  ustawLicznik(waiting);
+  if (swieze) { ustawLicznik(waiting); zapamietaj(); }
   if (!r.length) { showMsg('Na razie nic nie czeka', 'Nowe rolki pojawią się tutaj, gdy będą gotowe do obejrzenia.'); return; }
-  $list.replaceChildren(...r.map(reelCard));
+  // Od razu wczytuje się tylko film z pierwszej rolki czekającej na decyzję.
+  const pierwsza = r.find(x => x.status === 'Do akceptacji');
+  const karty = [...$list.querySelectorAll('.reel')];
+  if (karty.length === r.length && r.every((x, i) => karty[i].rolka === x)) r.forEach((x, i) => odswiezKarte(karty[i], x, x === pierwsza));
+  else $list.replaceChildren(...r.map(x => reelCard(x, x === pierwsza)));
 }
 
 function plural(n, one, few, many) {
@@ -204,29 +264,62 @@ function plural(n, one, few, many) {
   return (t >= 2 && t <= 4 && (h < 12 || h > 14)) ? few : many;
 }
 
-function reelCard(x) {
+// Z czego zbudowana jest karta – przy odświeżaniu wymieniamy tylko to, co się zmieniło (film nie przerywa odtwarzania).
+const klucze = (x) => ({
+  head: JSON.stringify([x.data, x.tytul, state.dzis]),
+  decision: JSON.stringify([x.status, x.uwagi, x.decyzja, swieze]),
+  body: JSON.stringify([x.opis, x.okladkaId, x.tytul, swieze]),
+  frame: JSON.stringify([x.okladkaId, x.tytul]),
+});
+
+function reelCard(x, film) {
+  const karta = el('article', { class: 'reel', 'data-row': x.wiersz }, glowka(x), decision(x), ramka(x, film), tresc(x));
+  karta.rolka = x; karta.klucze = klucze(x);
+  return karta;
+}
+
+function odswiezKarte(karta, x, film) {
+  const byly = karta.klucze || {}, sa = klucze(x), wymien = (c, n) => karta.querySelector('.' + c).replaceWith(n);
+  if (byly.head !== sa.head) wymien('head', glowka(x));
+  if (byly.decision !== sa.decision) wymien('decision', decision(x));
+  if (byly.body !== sa.body) wymien('body', tresc(x));
+  if (!karta.querySelector('.frame iframe') && (film || byly.frame !== sa.frame)) wymien('frame', ramka(x, film));
+  karta.dataset.row = x.wiersz; karta.klucze = sa;
+}
+
+function glowka(x) {
   const [rel, pretty] = dayLabel(x.data);
-  const head = el('div', { class: 'head' },
+  return el('div', { class: 'head' },
     el('p', { class: 'when' }, 'publikacja: ', rel ? el('b', {}, rel + ' · ') : null, pretty),
     el('h2', {}, x.tytul || 'Rolka'));
 
-  const frame = el('div', { class: 'frame' },
-    x.fileId.startsWith('demo')
-      ? el('div', { class: 'ph' }, 'podgląd rolki')
-      : el('iframe', { src: 'https://drive.google.com/file/d/' + encodeURIComponent(x.fileId) + '/preview', title: 'Podgląd: ' + (x.tytul || 'rolka'), loading: 'lazy', allow: 'autoplay; fullscreen', allowfullscreen: '', scrolling: 'no' }));
+}
 
+const miniatura = (id, atr) => el('img', Object.assign({ src: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w720' }, atr));
 
+function ramka(x, film) {
+  const frame = el('div', { class: 'frame' });
+  if (x.fileId.startsWith('demo')) { frame.append(el('div', { class: 'ph' }, 'podgląd rolki')); return frame; }
+  const wczytaj = () => frame.replaceChildren(el('iframe', { src: 'https://drive.google.com/file/d/' + encodeURIComponent(x.fileId) + '/preview', title: 'Podgląd: ' + (x.tytul || 'rolka'), loading: 'lazy', allow: 'autoplay; fullscreen', allowfullscreen: '', scrolling: 'no' }));
+  if (film) wczytaj();
+  else frame.append(el('button', { class: 'play', type: 'button', 'aria-label': 'Wczytaj film: ' + (x.tytul || 'rolka'), onclick: wczytaj },
+    miniatura(x.okladkaId || x.fileId, { alt: '', loading: 'lazy', onerror: e => e.target.remove() }), el('span')));
+  return frame;
+}
+
+function tresc(x) {
   const cover = !x.okladkaId ? null : el('figure', { class: 'cover' },
     x.okladkaId.startsWith('demo')
       ? el('a', { href: '#', 'aria-label': 'okładka' }, el('div', { class: 'ph-cover' }, 'okładka'))
       : el('a', { href: 'https://drive.google.com/file/d/' + encodeURIComponent(x.okladkaId) + '/view', target: '_blank', rel: 'noopener', 'aria-label': 'Otwórz okładkę w pełnym rozmiarze' },
-          el('img', { src: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(x.okladkaId) + '&sz=w720', alt: 'Okładka: ' + (x.tytul || 'rolka'), loading: 'lazy' })),
+          miniatura(x.okladkaId, { alt: 'Okładka: ' + (x.tytul || 'rolka'), loading: 'lazy' })),
     el('figcaption', {}, 'okładka'));
   const opisBox = el('div', { class: 'opis' });
   const pokazOpis = () => {
     const d = x.opis ? el('p', { class: 'desc clamped' }, x.opis) : el('p', { class: 'desc desc-empty' }, 'Opis pojawi się wkrótce.');
     const m = el('button', { class: 'link', type: 'button', hidden: '', onclick: () => { d.classList.toggle('clamped'); m.textContent = d.classList.contains('clamped') ? 'pokaż cały opis' : 'zwiń opis'; } }, 'pokaż cały opis');
     const edytuj = el('button', { class: 'link', type: 'button', onclick: edytujOpis }, 'popraw opis');
+    edytuj.disabled = !swieze;
     opisBox.replaceChildren(...[el('p', { class: 'sub' }, 'opis posta'), d, el('div', { class: 'desc-tools' }, m, edytuj),
       x.opisZapisany ? el('p', { class: 'saved' }, 'Opis zapisany – przekazaliśmy zmianę do publikacji.') : null].filter(Boolean));
     requestAnimationFrame(() => { if (d.scrollHeight > d.clientHeight + 2) m.removeAttribute('hidden'); });
@@ -245,6 +338,7 @@ function reelCard(x) {
         const res = DEMO ? { ok: true, opis } : await (await fetch(API, { method: 'POST', body: JSON.stringify({ akcja: 'opis', k: KOD, wiersz: x.wiersz, fileId: x.fileId, opis }) })).json();
         if (!res.ok) throw new Error(res.blad || 'blad');
         x.opis = res.opis; x.opisZapisany = true; if (res.wiersz) x.wiersz = res.wiersz;
+        zmiany++; zapamietaj();
         pokazOpis();
       } catch (e) {
         zapisz.disabled = anuluj.disabled = false; zapisz.textContent = 'zapisz opis';
@@ -257,13 +351,21 @@ function reelCard(x) {
     setTimeout(() => ta.focus(), 0);
   };
   pokazOpis();
-  const body = el('div', { class: 'body' }, cover, opisBox);
-  return el('article', { class: 'reel', 'data-row': x.wiersz }, head, decision(x), frame, body);
+  return el('div', { class: 'body' }, cover, opisBox);
 }
 
 const add = (n, ...kids) => n.append(...kids.filter(c => c != null && c !== false));
 
-function decision(x, opts = {}) {
+function decision(x, opts) {
+  const box = decyzja(x, opts);
+  if (!swieze) {
+    box.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    box.querySelector('.state').append(el('span', { class: 'meta' }, 'odświeżam…'));
+  }
+  return box;
+}
+
+function decyzja(x, opts = {}) {
   const box = el('div', { class: 'decision' });
   const redraw = (o) => box.replaceWith(decision(x, o));
 
@@ -313,6 +415,9 @@ async function save(x, status, uwagi, btns, err) {
     if (!res.ok) throw new Error(res.blad || 'blad');
     Object.assign(x, { status: res.status, uwagi: res.uwagi, decyzja: res.decyzja });
     if (res.wiersz) x.wiersz = res.wiersz;
+    zmiany++;
+    const karta = btns[0].closest('.reel');
+    if (karta && karta.klucze) karta.klucze.decision = ''; // wymień też wtedy, gdy klient wysłał drugi raz to samo
     render();
   } catch (e) {
     btns.forEach(b => b.disabled = false); btns[0].textContent = label;
@@ -400,6 +505,7 @@ function demoData() {
   ] };
 }
 
+pokazZapamietane();
 load();
 
 // Odświeżanie przeciągnięciem w dół – tylko w aplikacji z ekranu początkowego (przeglądarka ma własne).
